@@ -1,0 +1,10 @@
+{
+  "changes": [
+    {
+      "packageName": "@microsoft/rush",
+      "comment": "Stop rush build and rush rebuild when a preRushBuild event hook fails.",
+      "type": "patch"
+    }
+  ],
+  "packageName": "@microsoft/rush"
+}

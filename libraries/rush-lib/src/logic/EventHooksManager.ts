@@ -43,6 +43,7 @@ export class EventHooksManager {
       const printEventHooksOutputToConsole: boolean | undefined =
         isDebug ||
         this.#rushConfiguration.experimentsConfiguration.configuration.printEventHooksOutputToConsole;
+      const stopOnError: boolean = event === Event.preRushBuild;
       scripts.forEach((script) => {
         try {
           const environment: IEnvironment = { ...process.env };
@@ -52,7 +53,7 @@ export class EventHooksManager {
           // that might be confusing to end users, or rely on CLI parameters that the build cache is unaware of.
           environment[EnvironmentVariableNames.RUSH_INVOKED_ARGS] = JSON.stringify(process.argv);
 
-          Utilities.executeLifecycleCommand(script, {
+          const exitCode: number = Utilities.executeLifecycleCommand(script, {
             rushConfiguration: this.#rushConfiguration,
             workingDirectory: this.#rushConfiguration.rushJsonFolder,
             initCwd: this.#commonTempFolder,
@@ -62,14 +63,17 @@ export class EventHooksManager {
               includeRepoBin: true
             }
           });
+          if (stopOnError && exitCode !== 0) {
+            throw new Error(`The command failed with exit code ${exitCode}`);
+          }
         } catch (error) {
+          const message: string = `Event hook "${script}" failed: ${error}`;
+          if (stopOnError) {
+            throw new Error(message);
+          }
           // eslint-disable-next-line no-console
           console.error(
-            '\n' +
-              Colorize.yellow(
-                `Event hook "${script}" failed: ${error}\nRun "rush" with --debug` +
-                  ` to see detailed error information.`
-              )
+            '\n' + Colorize.yellow(`${message}\nRun "rush" with --debug to see detailed error information.`)
           );
           if (isDebug) {
             // eslint-disable-next-line no-console
